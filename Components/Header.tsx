@@ -406,6 +406,46 @@ export class SearchBeforeConnent extends React.Component<any, any> {
     userResults: null as any[] | null,
   };
 
+  /** 搜索输入框引用 */
+  searchInputRef = React.createRef<HTMLInputElement>();
+
+  /** 全局按 "/" 快捷键聚焦搜索框 */
+  handleSearchShortcut = (e: KeyboardEvent) => {
+    if (e.defaultPrevented) return;
+    if (e.key !== "/") return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    /** 考虑兜一手 IME */ 
+    if (e.isComposing || e.keyCode === 229) return;
+
+    const target =
+      e.target instanceof HTMLElement
+        ? e.target
+        : e.target instanceof Node
+        ? e.target.parentElement
+        : null;
+
+    if (
+      target &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+
+    const input = this.searchInputRef.current;
+    if (!input) return;
+
+    e.preventDefault();
+    input.focus();
+    
+    /** 假设搜索框可能已有文字输入，将光标置放于文本末尾 */
+    const len = input.value.length;
+    input.setSelectionRange(len, len);
+  };
+
   /** 点击页面其他位置时收起用户搜索下拉（#search 内部的点击不收起） */
   closeUserDrop = (e) => {
     if ($(e.target).closest("#search").length) return;
@@ -427,6 +467,7 @@ export class SearchBeforeConnent extends React.Component<any, any> {
 
   componentWillUnmount() {
     document.removeEventListener("click", this.closeUserDrop);
+    document.removeEventListener("keydown", this.handleSearchShortcut);
   }
 
   async componentDidMount() {
@@ -473,6 +514,7 @@ export class SearchBeforeConnent extends React.Component<any, any> {
     let self = this;
     //点击 #search 以外区域时收起用户搜索下拉
     document.addEventListener("click", this.closeUserDrop);
+    document.addEventListener("keydown", this.handleSearchShortcut);
     searchIco.click(async () => {
       let val: any = $("#searchText").val();
       //非用户搜索一律收起用户下拉
@@ -640,9 +682,11 @@ export class SearchBeforeConnent extends React.Component<any, any> {
               <i className="fa fa-caret-down" />
             </div>
             <input
+              ref={this.searchInputRef}
               id="searchText"
               type="text"
               placeholder="请输入搜索内容"
+              aria-keyshortcuts="/"
               onKeyPress={this.keypress_submit}
               onKeyDown={this.onSearchInputKeyDown}
             />
@@ -668,9 +712,11 @@ export class SearchBeforeConnent extends React.Component<any, any> {
               <i className="fa fa-caret-down" />
             </div>
             <input
+              ref={this.searchInputRef}
               id="searchText"
               type="text"
               placeholder="请输入搜索内容"
+              aria-keyshortcuts="/"
               onKeyPress={this.keypress_submit}
               onKeyDown={this.onSearchInputKeyDown}
             />
